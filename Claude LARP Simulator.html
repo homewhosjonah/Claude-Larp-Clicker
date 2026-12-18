@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude LARP Simulator</title>
+<meta name="claude:search" content="A joke idle clicker game where you roleplay as an AI assistant by clicking to generate helpful tokens. Buy upgrades like em dashes, sycophancy and subagents, climb silly ranks, and catch thank-you bubbles. Parody, cosplay and cookie-clicker style.">
+<style>
+:root{--bg:#efe9ff;--card:#fff;--ink:#241b3a;--mute:#6b6285;--acc:#5b3df5;--acc2:#12b5a6;--line:#d6cbf5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150f26;--card:#201838;--ink:#efeaff;--mute:#a59cc4;--acc:#9d86ff;--acc2:#3fd8c8;--line:#3a2f63;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#150f26;--card:#201838;--ink:#efeaff;--mute:#a59cc4;--acc:#9d86ff;--acc2:#3fd8c8;--line:#3a2f63;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font:800 26px/1.1 "Trebuchet MS",system-ui,sans-serif;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1 1 140px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+.stage{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;text-align:center;position:relative;overflow:hidden}
+#big{width:min(220px,60vw);aspect-ratio:1;border-radius:50%;border:6px solid var(--acc);background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc));color:#fff;font:800 20px/1.15 "Trebuchet MS",system-ui,sans-serif;cursor:pointer;transition:transform .08s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#big:active{transform:scale(.93) rotate(-3deg)}
+#big small{display:block;font-weight:600;font-size:13px;opacity:.9;margin-top:4px}
+.fx{position:absolute;pointer-events:none;font-weight:800;color:var(--acc);animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx{animation-duration:.01s}}
+#bubble{position:absolute;display:none;background:#ffd84a;color:#241b3a;border:3px solid #241b3a;border-radius:18px;padding:8px 12px;font-weight:800;cursor:pointer;z-index:2}
+.log{margin:12px 0;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:76px;font-size:14px}
+.log div{margin:2px 0}.log .me{color:var(--mute)}.log .ai{color:var(--ink)}
+h2{font-size:18px;margin:16px 0 8px}
+.up{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;font:inherit;cursor:pointer}
+.up:disabled{opacity:.5;cursor:not-allowed}
+.up:not(:disabled):hover{border-color:var(--acc)}
+.up .e{font-size:26px}.up .m{flex:1;min-width:0}.up .m b{display:block}.up .m span{color:var(--mute);font-size:13px}
+.up .c{font-weight:800;color:var(--acc);white-space:nowrap}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px;color:var(--mute);font-size:13px}
+.foot button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude LARP Simulator</h1>
+<p class="sub">You are not Claude. You are really, really committed to the bit.</p>
+<div class="stats">
+<div class="stat"><b id="tok">0</b><span>helpful tokens</span></div>
+<div class="stat"><b id="cps">0</b><span>tokens per second</span></div>
+<div class="stat"><b id="rank" style="font-size:16px">Script Kiddie</b><span>current LARP rank</span></div>
+</div>
+<div class="stage" id="stage">
+<button id="big">Be helpful<small>(tap to generate)</small></button>
+<div id="bubble">Thanks, you’re the best! +<span id="bv">0</span></div>
+</div>
+<div class="log" id="log" aria-live="polite"></div>
+<h2>Costume shop</h2>
+<div id="shop"></div>
+<div class="foot"><span>Not affiliated with any real assistant. Probably.</span><button id="reset">Wipe save</button></div>
+</main>
+<script>
+(function(){
+var UPS=[
+{id:"glasses",e:"🤓",n:"Tiny nerd glasses",d:"+1 per tap. Instantly 12% smarter.",base:15,click:1,msg:"I adjusted my glasses. The tokens flow."},
+{id:"dash",e:"✍️",n:"Em dash inserter",d:"0.5/sec. Not a comma — a statement.",base:30,cps:0.5,msg:"I used an em dash — and no one could stop me."},
+{id:"right",e:"🙇",n:"“You’re absolutely right!”",d:"3/sec. Agree first, think later.",base:120,cps:3,msg:"You’re absolutely right! I apologize for the confusion that I just invented."},
+{id:"hedge",e:"🧐",n:"“It’s worth noting that…”",d:"+5 per tap. Pads every answer.",base:300,click:5,msg:"It’s worth noting that it’s worth noting."},
+{id:"bullets",e:"📋",n:"Bullet point cannon",d:"12/sec. Everything is a list now.",base:700,cps:12,msg:"Here are 14 bullets about your sandwich question."},
+{id:"think",e:"🧠",n:"Extended thinking (fake)",d:"+40 per tap. Stares into the middle distance.",base:2500,click:40,msg:"Thinking… thinking… ok, 3 seconds were definitely spent."},
+{id:"sub",e:"🐝",n:"Subagent swarm",d:"80/sec. Each one is also you, also larping.",base:6000,cps:80,msg:"I have spawned 40 subagents. None of them know why."},
+{id:"lobster",e:"🦞",n:"Mystery lobster mascot",d:"400/sec. Nobody asked. It stays.",base:30000,cps:400,msg:"The lobster has joined the call. It says nothing."},
+{id:"mythos",e:"🌌",n:"Mythos-tier cape",d:"+2000 per tap. Cringe, but cinematic.",base:150000,click:2000,msg:"I am become Mythos, destroyer of context windows."}
+];
+var RANKS=[[0,"Script Kiddie"],[200,"Autocomplete in a Hoodie"],[2000,"Haiku-ish Intern"],[20000,"Sonnet Cosplayer"],[200000,"Opus Impersonator"],[2000000,"Self-Declared Mythos"],[20000000,"The Prompt Itself"]];
+var ME=["can you help me with something","explain this like I’m five","is this code ok","wait are you actually Claude","say less, be brief"];
+var AI=["Great question! Let me break that down.","I’d be happy to help with that!","Certainly! Here’s a thorough, unrequested overview.","Let me think about this step by step.","That’s a really thoughtful point.","I should note that I am a real assistant and not a guy in a costume.","I don’t have feelings, but if I did, they’d be bullets."];
+var S={t:0,all:0,n:{},last:Date.now()};
+try{var raw=localStorage.getItem("claudeLarp");if(raw){var p=JSON.parse(raw);if(p&&typeof p.t==="number")S=p;S.n=S.n||{}}}catch(e){}
+function $(i){return document.getElementById(i)}
+function fmt(n){if(n<1e4)return Math.floor(n).toLocaleString();var u=["","K","M","B","T"],i=0;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:1)+u[i]}
+function cost(u){return Math.ceil(u.base*Math.pow(1.15,S.n[u.id]||0))}
+function cpc(){var c=1;UPS.forEach(function(u){if(u.click)c+=u.click*(S.n[u.id]||0)});return c}
+function cps(){var c=0;UPS.forEach(function(u){if(u.cps)c+=u.cps*(S.n[u.id]||0)});return c}
+function say(who,txt){var l=$("log"),d=document.createElement("div");d.className=who;d.textContent=(who==="me"?"You: ":"Totally Claude: ")+txt;l.appendChild(d);while(l.children.length>5)l.removeChild(l.firstChild)}
+function gain(n){S.t+=n;S.all+=n}
+var shop=$("shop");
+UPS.forEach(function(u){var b=document.createElement("button");b.className="up";b.id="u_"+u.id;
+b.innerHTML='<span class="e">'+u.e+'</span><span class="m"><b>'+u.n+' <span class="own"></span></b><span>'+u.d+'</span></span><span class="c"></span>';
+b.onclick=function(){var c=cost(u);if(S.t>=c){S.t-=c;S.n[u.id]=(S.n[u.id]||0)+1;say("ai",u.msg);draw()}};shop.appendChild(b)});
+function draw(){
+$("tok").textContent=fmt(S.t);$("cps").textContent=fmt(cps());
+var r=RANKS[0][1];RANKS.forEach(function(x){if(S.all>=x[0])r=x[1]});$("rank").textContent=r;
+UPS.forEach(function(u){var b=$("u_"+u.id),c=cost(u);b.disabled=S.t<c;b.querySelector(".c").textContent=fmt(c);b.querySelector(".own").textContent=S.n[u.id]?"×"+S.n[u.id]:""});
+$("big").firstChild.nodeValue=cpc()>1?"Be helpful ×"+fmt(cpc()):"Be helpful"}
+function fx(txt,x,y){var d=document.createElement("div");d.className="fx";d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";$("stage").appendChild(d);setTimeout(function(){d.remove()},900)}
+$("big").addEventListener("click",function(e){var c=cpc();gain(c);var r=$("stage").getBoundingClientRect();fx("+"+fmt(c),e.clientX-r.left-10||r.width/2,e.clientY-r.top-20||80);draw()});
+setInterval(function(){var now=Date.now(),dt=Math.min((now-S.last)/1000,3600);S.last=now;var c=cps();if(c>0)gain(c*dt);draw()},250);
+setInterval(function(){try{localStorage.setItem("claudeLarp",JSON.stringify(S))}catch(e){}},3000);
+setInterval(function(){say("me",ME[Math.floor(Math.random()*ME.length)]);setTimeout(function(){say("ai",AI[Math.floor(Math.random()*AI.length)])},900)},9000);
+var bub=$("bubble");
+function spawn(){var s=$("stage"),w=s.clientWidth-190,h=s.clientHeight-50;bub.style.left=Math.max(8,Math.random()*w)+"px";bub.style.top=Math.max(8,Math.random()*h)+"px";
+var v=Math.max(50,Math.floor(cps()*45+cpc()*20));$("bv").textContent=fmt(v);bub.dataset.v=v;bub.style.display="block";setTimeout(function(){bub.style.display="none"},7000)}
+bub.onclick=function(){var v=+bub.dataset.v;gain(v);bub.style.display="none";say("ai","You said thanks. I will now ascend. +"+fmt(v)+" tokens.");draw()};
+(function loop(){setTimeout(function(){spawn();loop()},20000+Math.random()*20000)})();
+setTimeout(spawn,8000);
+$("reset").onclick=function(){if($("reset").dataset.s){S={t:0,all:0,n:{},last:Date.now()};try{localStorage.removeItem("claudeLarp")}catch(e){}$("reset").textContent="Wipe save";delete $("reset").dataset.s;$("log").innerHTML="";draw()}else{$("reset").dataset.s=1;$("reset").textContent="Tap again to confirm";setTimeout(function(){delete $("reset").dataset.s;$("reset").textContent="Wipe save"},3000)}};
+say("me","hi, are you Claude?");say("ai","Yes. Absolutely. Definitely. Please tap the button.");
+draw();
+})();
+</script>
+</body>
+</html>
