@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude LARP Simulator</title>
+<meta name="claude:search" content="A joke idle clicker game where you roleplay as an AI assistant by clicking to generate helpful tokens. Buy upgrades like em dashes, sycophancy and subagents, climb silly ranks, and catch thank-you bubbles. Parody, cosplay and cookie-clicker style.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+:root{--bg:#faf9f5;--card:#ffffff;--ink:#141413;--mute:#73726c;--acc:#c6613f;--acc2:#d97757;--line:#e8e6dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262624;--card:#30302e;--ink:#faf9f5;--mute:#a8a69e;--acc:#d97757;--acc2:#e8896a;--line:#444441;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#262624;--card:#30302e;--ink:#faf9f5;--mute:#a8a69e;--acc:#d97757;--acc2:#e8896a;--line:#444441;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font:500 34px/1.15 "Newsreader","Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:4px 0 4px}
+.sub{color:var(--mute);margin:0 0 14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1 1 140px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-family:"Newsreader",Georgia,serif;font-weight:500;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+.stage{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;text-align:center;position:relative;overflow:hidden}
+#big{width:min(220px,60vw);aspect-ratio:1;border-radius:50%;border:0;box-shadow:0 8px 28px rgba(198,97,63,.35);background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc));color:#fff;font:500 24px/1.15 "Newsreader",Georgia,serif;cursor:pointer;transition:transform .08s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#big:active{transform:scale(.93) rotate(-3deg)}
+#big small{display:block;font-weight:600;font-size:13px;opacity:.9;margin-top:4px}
+.fx{position:absolute;pointer-events:none;font-weight:800;color:var(--acc);animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx{animation-duration:.01s}}
+#bubble{position:absolute;display:none;background:var(--card);color:var(--ink);border:1.5px solid var(--acc);box-shadow:0 4px 16px rgba(0,0,0,.15);border-radius:18px;padding:8px 12px;font-weight:800;cursor:pointer;z-index:2}
+.log{margin:12px 0;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:76px;font-size:14px}
+.log div{margin:2px 0}.log .me{color:var(--mute)}.log .ai{color:var(--ink)}
+h2{font:500 22px/1.2 "Newsreader",Georgia,serif;margin:20px 0 10px}
+.up{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;font:inherit;cursor:pointer}
+.up:disabled{opacity:.5;cursor:not-allowed}
+.up:not(:disabled):hover{border-color:var(--acc)}
+.up .e{font-size:26px}.up .m{flex:1;min-width:0}.up .m b{display:block}.up .m span{color:var(--mute);font-size:13px}
+.up .c{font-weight:800;color:var(--acc);white-space:nowrap}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px;color:var(--mute);font-size:13px}
+.foot button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 10px;cursor:pointer}
+.who{margin:0 0 12px;color:var(--mute);font-size:14px}
+.who button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:2px 10px;font:inherit;cursor:pointer}
+.lb{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 12px;font-size:15px}
+.lb .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.lb .row:last-child{border-bottom:0}
+.lb .row.me{color:var(--acc);font-weight:700}
+.lb .you{padding:7px 0;color:var(--mute);font-size:13px}
+#modal{position:fixed;inset:0;background:rgba(20,20,19,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#modal .box{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px;max-width:380px;width:100%}
+#modal h3{font:500 24px/1.2 "Newsreader",Georgia,serif;margin:0 0 6px}
+#modal input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:10px 0 6px}
+#modal .btns{display:flex;gap:12px;align-items:center;margin-top:10px}
+#go{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+#go:disabled{opacity:.6}
+#skip{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;text-decoration:underline}
+#err{color:#c0392b;font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude LARP Simulator</h1>
+<p class="sub">You are not Claude. You are really, really committed to the bit.</p>
+<div class="who" id="who"></div>
+<div class="stats">
+<div class="stat"><b id="tok">0</b><span>helpful tokens</span></div>
+<div class="stat"><b id="cps">0</b><span>tokens per second</span></div>
+<div class="stat"><b id="rank" style="font-size:16px">Script Kiddie</b><span>current LARP rank</span></div>
+</div>
+<div class="stage" id="stage">
+<button id="big">Be helpful<small>(tap to generate)</small></button>
+<div id="bubble">Thanks, you’re the best! +<span id="bv">0</span></div>
+</div>
+<div class="log" id="log" aria-live="polite"></div>
+<h2>Costume shop</h2>
+<div id="shop"></div>
+<h2>Leaderboard 🏆</h2>
+<div class="lb" id="lb">Loading…</div>
+<div class="foot"><span>Not affiliated with any real assistant. Probably.</span><button id="reset">Wipe save</button></div>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box"><h3 id="mt">Pick your LARP name</h3><div style="color:var(--mute);font-size:14px">This is how you’ll show up on the leaderboard. 3–16 characters: letters, numbers, spaces, _ or -.</div><input id="nm" maxlength="16" autocomplete="off" placeholder="e.g. NotClaude42"><div id="err"></div><div class="btns"><button id="go">Start larping</button><button id="skip">Play without a name</button></div></div></div>
+<script>
+(function(){
+var UPS=[
+{id:"glasses",e:"🤓",n:"Tiny nerd glasses",d:"+1 per tap. Instantly 12% smarter.",base:15,click:1,msg:"I adjusted my glasses. The tokens flow."},
+{id:"dash",e:"✍️",n:"Em dash inserter",d:"0.5/sec. Not a comma — a statement.",base:30,cps:0.5,msg:"I used an em dash — and no one could stop me."},
+{id:"right",e:"🙇",n:"“You’re absolutely right!”",d:"3/sec. Agree first, think later.",base:120,cps:3,msg:"You’re absolutely right! I apologize for the confusion that I just invented."},
+{id:"hedge",e:"🧐",n:"“It’s worth noting that…”",d:"+5 per tap. Pads every answer.",base:300,click:5,msg:"It’s worth noting that it’s worth noting."},
+{id:"bullets",e:"📋",n:"Bullet point cannon",d:"12/sec. Everything is a list now.",base:700,cps:12,msg:"Here are 14 bullets about your sandwich question."},
+{id:"think",e:"🧠",n:"Extended thinking (fake)",d:"+40 per tap. Stares into the middle distance.",base:2500,click:40,msg:"Thinking… thinking… ok, 3 seconds were definitely spent."},
+{id:"sub",e:"🐝",n:"Subagent swarm",d:"80/sec. Each one is also you, also larping.",base:6000,cps:80,msg:"I have spawned 40 subagents. None of them know why."},
+{id:"lobster",e:"🦞",n:"Mystery lobster mascot",d:"400/sec. Nobody asked. It stays.",base:30000,cps:400,msg:"The lobster has joined the call. It says nothing."},
+{id:"mythos",e:"🌌",n:"Mythos-tier cape",d:"+2000 per tap. Cringe, but cinematic.",base:150000,click:2000,msg:"I am become Mythos, destroyer of context windows."}
+];
+var RANKS=[[0,"Script Kiddie"],[200,"Autocomplete in a Hoodie"],[2000,"Haiku-ish Intern"],[20000,"Sonnet Cosplayer"],[200000,"Opus Impersonator"],[2000000,"Self-Declared Mythos"],[20000000,"The Prompt Itself"]];
+var ME=["can you help me with something","explain this like I’m five","is this code ok","wait are you actually Claude","say less, be brief"];
+var AI=["Great question! Let me break that down.","I’d be happy to help with that!","Certainly! Here’s a thorough, unrequested overview.","Let me think about this step by step.","That’s a really thoughtful point.","I should note that I am a real assistant and not a guy in a costume.","I don’t have feelings, but if I did, they’d be bullets."];
+var S={t:0,all:0,n:{},last:Date.now()};
+try{var raw=localStorage.getItem("claudeLarp");if(raw){var p=JSON.parse(raw);if(p&&typeof p.t==="number")S=p;S.n=S.n||{}}}catch(e){}
+function $(i){return document.getElementById(i)}
+function fmt(n){if(n<1e4)return Math.floor(n).toLocaleString();var u=["","K","M","B","T"],i=0;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:1)+u[i]}
+function cost(u){return Math.ceil(u.base*Math.pow(1.15,S.n[u.id]||0))}
+function cpc(){var c=1;UPS.forEach(function(u){if(u.click)c+=u.click*(S.n[u.id]||0)});return c}
+function cps(){var c=0;UPS.forEach(function(u){if(u.cps)c+=u.cps*(S.n[u.id]||0)});return c}
+function say(who,txt){var l=$("log"),d=document.createElement("div");d.className=who;d.textContent=(who==="me"?"You: ":"Totally Claude: ")+txt;l.appendChild(d);while(l.children.length>5)l.removeChild(l.firstChild)}
+function gain(n){S.t+=n;S.all+=n}
+var shop=$("shop");
+UPS.forEach(function(u){var b=document.createElement("button");b.className="up";b.id="u_"+u.id;
+b.innerHTML='<span class="e">'+u.e+'</span><span class="m"><b>'+u.n+' <span class="own"></span></b><span>'+u.d+'</span></span><span class="c"></span>';
+b.onclick=function(){var c=cost(u);if(S.t>=c){S.t-=c;S.n[u.id]=(S.n[u.id]||0)+1;say("ai",u.msg);draw()}};shop.appendChild(b)});
+function draw(){
+$("tok").textContent=fmt(S.t);$("cps").textContent=fmt(cps());
+var r=RANKS[0][1];RANKS.forEach(function(x){if(S.all>=x[0])r=x[1]});$("rank").textContent=r;
+UPS.forEach(function(u){var b=$("u_"+u.id),c=cost(u);b.disabled=S.t<c;b.querySelector(".c").textContent=fmt(c);b.querySelector(".own").textContent=S.n[u.id]?"×"+S.n[u.id]:""});
+$("big").firstChild.nodeValue=cpc()>1?"Be helpful ×"+fmt(cpc()):"Be helpful"}
+function fx(txt,x,y){var d=document.createElement("div");d.className="fx";d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";$("stage").appendChild(d);setTimeout(function(){d.remove()},900)}
+$("big").addEventListener("click",function(e){var c=cpc();gain(c);var r=$("stage").getBoundingClientRect();fx("+"+fmt(c),e.clientX-r.left-10||r.width/2,e.clientY-r.top-20||80);draw()});
+setInterval(function(){var now=Date.now(),dt=Math.min((now-S.last)/1000,3600);S.last=now;var c=cps();if(c>0)gain(c*dt);draw()},250);
+setInterval(function(){try{localStorage.setItem("claudeLarp",JSON.stringify(S))}catch(e){}},3000);
+setInterval(function(){say("me",ME[Math.floor(Math.random()*ME.length)]);setTimeout(function(){say("ai",AI[Math.floor(Math.random()*AI.length)])},900)},9000);
+var bub=$("bubble");
+function spawn(){var s=$("stage"),w=s.clientWidth-190,h=s.clientHeight-50;bub.style.left=Math.max(8,Math.random()*w)+"px";bub.style.top=Math.max(8,Math.random()*h)+"px";
+var v=Math.max(50,Math.floor(cps()*45+cpc()*20));$("bv").textContent=fmt(v);bub.dataset.v=v;bub.style.display="block";setTimeout(function(){bub.style.display="none"},7000)}
+bub.onclick=function(){var v=+bub.dataset.v;gain(v);bub.style.display="none";say("ai","You said thanks. I will now ascend. +"+fmt(v)+" tokens.");draw()};
+(function loop(){setTimeout(function(){spawn();loop()},20000+Math.random()*20000)})();
+setTimeout(spawn,8000);
+$("reset").onclick=function(){if($("reset").dataset.s){S={t:0,all:0,n:{},last:Date.now()};try{localStorage.removeItem("claudeLarp")}catch(e){}$("reset").textContent="Wipe save";delete $("reset").dataset.s;$("log").innerHTML="";draw()}else{$("reset").dataset.s=1;$("reset").textContent="Tap again to confirm";setTimeout(function(){delete $("reset").dataset.s;$("reset").textContent="Wipe save"},3000)}};
+say("me","hi, are you Claude?");say("ai","Yes. Absolutely. Definitely. Please tap the button.");
+var NK="claudeLarpUser",U=null,lastSent=-1;
+try{var u0=JSON.parse(localStorage.getItem(NK));if(u0&&u0.name&&u0.secret)U=u0}catch(e){}
+function rnd(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return("0"+b.toString(16)).slice(-2)}).join("")}
+function renderWho(){var w=$("who");w.textContent="";var b=document.createElement("button");
+if(U){w.append("Playing as ");b.textContent=U.name+" ✎"}else{b.textContent="Pick a username to join the leaderboard"}
+b.onclick=function(){openModal("")};w.appendChild(b)}
+function renderLB(top,rank){var l=$("lb");l.textContent="";
+if(!top||!top.length){l.textContent="No scores yet. Be the first.";return}
+top.forEach(function(p,i){var r=document.createElement("div");r.className="row"+(U&&p.name===U.name?" me":"");
+var a=document.createElement("span");a.textContent=(i+1)+". "+p.name;var s=document.createElement("b");s.textContent=fmt(p.score);
+r.appendChild(a);r.appendChild(s);l.appendChild(r)});
+if(rank&&rank>10){var f=document.createElement("div");f.className="you";f.textContent="Your rank: #"+rank;l.appendChild(f)}}
+function post(score){return fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:U.name,secret:U.secret,score:Math.floor(score)}),keepalive:true}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+function fetchLB(){return fetch("/api/leaderboard").then(function(r){return r.json()}).then(function(j){renderLB(j.top)}).catch(function(){$("lb").textContent="Leaderboard unavailable right now."})}
+function sync(){if(!U)return fetchLB();var sc=Math.floor(S.all);
+return post(sc).then(function(x){
+if(x.s===403){U=null;try{localStorage.removeItem(NK)}catch(e){}renderWho();openModal("That name belongs to someone else. Pick another.");return}
+if(x.s===200&&x.j.top){lastSent=sc;renderLB(x.j.top,x.j.rank)}}).catch(function(){})}
+function tick(){if(U&&Math.floor(S.all)>lastSent)sync();else fetchLB()}
+function openModal(msg){$("err").textContent=msg||"";$("modal").style.display="flex";$("nm").focus()}
+function closeModal(){$("modal").style.display="none"}
+$("go").onclick=function(){var n=$("nm").value.replace(/\s+/g," ").trim();
+if(!/^[A-Za-z0-9 _-]{3,16}$/.test(n)){$("err").textContent="3–16 characters: letters, numbers, spaces, _ or -";return}
+var prevU=U;U={name:n,secret:rnd()};$("go").disabled=true;
+function fail(m){$("go").disabled=false;U=prevU;$("err").textContent=m}
+post(S.all).then(function(x){$("go").disabled=false;
+if(x.s===403)return fail("That name is taken. Try another.");
+if(x.s!==200)return fail("Couldn’t reach the leaderboard. Try again.");
+try{localStorage.setItem(NK,JSON.stringify(U))}catch(e){}
+lastSent=Math.floor(S.all);closeModal();renderWho();renderLB(x.j.top,x.j.rank)}).catch(function(){fail("Couldn’t reach the leaderboard. Try again.")})};
+$("skip").onclick=closeModal;
+$("nm").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").click()});
+setInterval(tick,60000);
+document.addEventListener("visibilitychange",function(){if(document.hidden&&U&&Math.floor(S.all)>lastSent)sync()});
+renderWho();
+if(U){sync()}else{fetchLB();openModal("")}
+draw();
+})();
+</script>
+</body>
+</html>
